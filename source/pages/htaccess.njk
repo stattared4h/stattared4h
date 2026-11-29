@@ -1,0 +1,46 @@
+---
+permalink: .htaccess
+eleventyExcludeFromCollections: true
+---
+{#-
+  Server rules for the webhotel (02-§9.15, ADR 0027). GitHub Pages ignores the file;
+  Apache on the webhotel reads it. The QA build writes its own copy under qa/, so each
+  site gets its own 404 page through the base path.
+
+  Caching: an image file name carries its content hash (ADR 0015) and never changes, so
+  it may be kept for a year. Everything else keeps its name between versions and must be
+  revalidated, above all sw.js and the manifest (06-§4.2): a cached service worker locks
+  visitors to an old version. Offline use is the service worker's job, not the HTTP
+  cache's (02-§7.4–7.5).
+-#}
+# Byggd av source/pages/htaccess.njk. Ändra där, inte på servern.
+
+Options -Indexes
+ErrorDocument 404 {{ '/404.html' | url }}
+
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteCond %{HTTPS} !=on
+  RewriteCond %{HTTP:X-Forwarded-Proto} !=https
+  RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [R=301,L]
+</IfModule>
+
+<IfModule mod_mime.c>
+  AddType application/manifest+json .webmanifest
+  AddType image/webp .webp
+</IfModule>
+
+<IfModule mod_headers.c>
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set Referrer-Policy "strict-origin-when-cross-origin"
+
+  Header set Cache-Control "no-cache"
+
+  <FilesMatch "^img-[0-9a-f]{12}(-[0-9]+)?\.webp$">
+    Header set Cache-Control "public, max-age=31536000, immutable"
+  </FilesMatch>
+
+  <FilesMatch "^(sw\.js|manifest\.webmanifest)$">
+    Header set Cache-Control "no-cache, no-store, must-revalidate"
+  </FilesMatch>
+</IfModule>

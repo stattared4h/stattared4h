@@ -112,6 +112,8 @@ jobs:
       group: pages
       cancel-in-progress: false
     uses: ./.github/workflows/deploy.yml
+    secrets:
+      WEBHOTEL_SSH_KEY: ${{ secrets.WEBHOTEL_SSH_KEY }}
     with:
       version: ${{ needs.version.outputs.version }}
       qa_version: ${{ needs.version.outputs.qa_version }}
