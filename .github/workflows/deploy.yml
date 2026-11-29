@@ -1,7 +1,9 @@
 name: Deploy
 
 # Reusable workflow (03-§8.8): builds ONE Pages artifact with production in the root and
-# QA under qa/, then deploys it. Called by deploy-qa.yml after a green Quality run on
+# QA under qa/, then deploys it. When the repository variable WEBHOTEL_HOST is set, a
+# second leg builds the same two sites for the webhotel and sends them there with rsync
+# over SSH (02-§9.13, 03-§8.10, docs/06-MILJOER.md §6). Called by deploy-qa.yml after a green Quality run on
 # main, and by deploy-prod.yml after approval in the production environment. It never
 # runs on its own.
 #
@@ -31,6 +33,10 @@ on:
         required: false
         type: boolean
         default: false
+    secrets:
+      WEBHOTEL_SSH_KEY:
+        description: "Private part of the webhotel deploy key (docs/06-MILJOER.md §6)"
+        required: false
     outputs:
       page_url:
         description: "Address of the deployed site"
@@ -41,12 +47,19 @@ permissions:
 
 jobs:
   build:
-    name: Build production and QA
+    name: Build production and QA (${{ matrix.target }})
     runs-on: ubuntu-latest
     permissions:
       contents: read
       # Reading the Pages configuration is what configure-pages needs for base_path.
       pages: read
+    strategy:
+      # A failed transfer to the webhotel must not stop GitHub Pages (02-§9.16).
+      fail-fast: false
+      matrix:
+        # The webhotel leg exists only once WEBHOTEL_HOST is set (02-§9.13); an unset
+        # variable reads as an empty string.
+        target: ${{ fromJSON(vars.WEBHOTEL_HOST != '' && '["pages","webhotel"]' || '["pages"]') }}
     steps:
       # The workflow's own commit on main, with full history so the release tags are there.
       - name: Check out main with tags
@@ -64,7 +77,22 @@ jobs:
       # custom domain is added. Nothing hard-codes /stattared4h/ (ADR 0005, 06-§3.4).
       - name: Configure Pages
         id: pages
+        if: matrix.target == 'pages'
         uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
+
+      # Pages serves the site under the repository's path; the webhotel serves it from
+      # the domain's root, so its base path is empty and the build makes it "/".
+      - name: Choose the base path
+        id: base
+        env:
+          TARGET: ${{ matrix.target }}
+          PAGES_BASE: ${{ steps.pages.outputs.base_path }}
+        run: |
+          if [ "${TARGET}" = "pages" ]; then
+            echo "path=${PAGES_BASE}" >> "$GITHUB_OUTPUT"
+          else
+            echo "path=" >> "$GITHUB_OUTPUT"
+          fi
 
       # Lifecycle scripts stay disabled; see docs/07-SAKERHET.md. npm ci, never npm
       # install, so the deploy uses exactly the lock file that Quality checked (02-§9.11).
@@ -76,7 +104,7 @@ jobs:
       - name: Build QA
         env:
           DATA_DIR: source/data-qa
-          BASE_PATH: ${{ steps.pages.outputs.base_path }}/qa
+          BASE_PATH: ${{ steps.base.outputs.path }}/qa
           BUILD_VERSION: ${{ inputs.qa_version }}
         run: |
           npm run qa:images
@@ -109,7 +137,7 @@ jobs:
         if: inputs.production_from_latest_tag && steps.release.outputs.source != 'main'
         env:
           DATA_DIR: source/data
-          BASE_PATH: ${{ steps.pages.outputs.base_path }}
+          BASE_PATH: ${{ steps.base.outputs.path }}
           BUILD_VERSION: ${{ inputs.version }}
           TAG: ${{ steps.release.outputs.source }}
         run: |
@@ -131,7 +159,7 @@ jobs:
         if: ${{ !inputs.production_from_latest_tag || steps.release.outputs.source == 'main' }}
         env:
           DATA_DIR: source/data
-          BASE_PATH: ${{ steps.pages.outputs.base_path }}
+          BASE_PATH: ${{ steps.base.outputs.path }}
           BUILD_VERSION: ${{ inputs.version }}
         run: npm run build
 
@@ -146,13 +174,47 @@ jobs:
           QA_VERSION: ${{ inputs.qa_version }}
 
       - name: Upload artifact
+        if: matrix.target == 'pages'
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
           path: public
 
+      # rsync over SSH with a pinned host key, never a password (02-§9.14, ADR 0027). On
+      # the server the key is restricted to the site's directory with rrsync, so "./" is
+      # that directory. Files gone from the build are removed after the new ones are in
+      # place; .well-known/ belongs to Let's Encrypt and is left alone.
+      - name: Send the site to the webhotel
+        if: matrix.target == 'webhotel'
+        env:
+          SSH_KEY: ${{ secrets.WEBHOTEL_SSH_KEY }}
+          KNOWN_HOSTS: ${{ vars.WEBHOTEL_KNOWN_HOSTS }}
+          HOST: ${{ vars.WEBHOTEL_HOST }}
+          USER_NAME: ${{ vars.WEBHOTEL_USER }}
+          PORT: ${{ vars.WEBHOTEL_PORT || '22' }}
+        run: |
+          for name in SSH_KEY KNOWN_HOSTS HOST USER_NAME; do
+            if [ -z "${!name}" ]; then
+              echo "::error::${name} is not set; see docs/06-MILJOER.md §6"
+              exit 1
+            fi
+          done
+          dir="$(mktemp -d)"
+          trap 'rm -rf "${dir}"' EXIT
+          umask 077
+          printf '%s\n' "${SSH_KEY}" > "${dir}/key"
+          printf '%s\n' "${KNOWN_HOSTS}" > "${dir}/known_hosts"
+          ssh_command="ssh -i ${dir}/key -p ${PORT} -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=${dir}/known_hosts"
+          rsync --recursive --links --times --compress --chmod=D755,F644 \
+            --delete-after --delay-updates --exclude=/.well-known/ \
+            -e "${ssh_command}" public/ "${USER_NAME}@${HOST}:./"
+          echo "Webhotel: sent to the site's directory" >> "$GITHUB_STEP_SUMMARY"
+
   deploy:
     name: Deploy to Pages
     needs: build
+    # Runs even when the webhotel leg failed (02-§9.16). When the Pages leg itself
+    # failed there is no artifact, and the deployment fails here as it should.
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     environment:
       name: github-pages

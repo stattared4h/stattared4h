@@ -319,3 +319,42 @@ describe("bildverktyget (02-§11.1–11.6, 02-§11.22, ADR 0022)", () => {
     assert.equal(html.includes("fetch("), false, "sidan hämtar ingenting i körtid (ADR 0021)");
   });
 });
+
+describe("serverreglerna för webbhotellet (02-§9.15)", () => {
+  test("varje miljö får en .htaccess med sin egen 404-sida", async () => {
+    const prodRules = await readFile(path.join(prod, ".htaccess"), "utf8");
+    assert.match(prodRules, /^ErrorDocument 404 \/404\.html$/m);
+    const qaRules = await readFile(path.join(qa, ".htaccess"), "utf8");
+    assert.match(qaRules, new RegExp(`^ErrorDocument 404 ${PREFIX}404\\.html$`, "m"), "QA visar sin egen 404 under bas-sökvägen");
+  });
+
+  test("http skickas till https och kataloger listas aldrig", async () => {
+    const rules = await readFile(path.join(prod, ".htaccess"), "utf8");
+    assert.match(rules, /^Options -Indexes$/m);
+    assert.match(rules, /RewriteCond %\{HTTPS\} !=on/);
+    assert.match(rules, /RewriteRule \^ https:\/\/%\{HTTP_HOST\}%\{REQUEST_URI\} \[R=301,L\]/);
+  });
+
+  test("bildfiler med innehållshash cachas ett år; sw.js och manifestet hämtas alltid på nytt", async () => {
+    const rules = await readFile(path.join(prod, ".htaccess"), "utf8");
+    const block = (pattern: string): string => {
+      const start = rules.indexOf(`<FilesMatch "${pattern}">`);
+      assert.ok(start >= 0, `hittade inget FilesMatch-block för ${pattern}`);
+      return rules.slice(start, rules.indexOf("</FilesMatch>", start));
+    };
+    assert.match(block("^img-[0-9a-f]{12}(-[0-9]+)?\\.webp$"), /max-age=31536000, immutable/);
+    assert.match(block("^(sw\\.js|manifest\\.webmanifest)$"), /no-store/);
+    assert.match(rules, /^ {2}Header set Cache-Control "no-cache"$/m, "allt annat revalideras");
+  });
+
+  test("mönstret för långlivade bilder träffar varje genererad bild och inget annat", async () => {
+    const pattern = /^img-[0-9a-f]{12}(-[0-9]+)?\.webp$/;
+    const files = await listFiles(qa);
+    const images = files.filter((file) => file.startsWith(`images${path.sep}`));
+    assert.ok(images.length > 0, "QA-bygget har inga bilder att pröva");
+    for (const file of images) assert.match(path.basename(file), pattern, `${file} skulle inte cachas länge`);
+    for (const file of files.filter((name) => !name.startsWith(`images${path.sep}`))) {
+      assert.doesNotMatch(path.basename(file), pattern, `${file} skulle cachas ett år trots att namnet inte bär en hash`);
+    }
+  });
+});

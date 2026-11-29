@@ -62,3 +62,18 @@ deployar en röd `main` ändå.
   (`06-§1`). QA byggs från `main` med `source/data-qa/`. Produktionen byggs från
   senaste produktionstaggens kod med `source/data/` och `source/content/` från `main`,
   utom i produktionsdeployen, där den byggs från `main`. <!-- 02-§9.12 -->
+- Samma två byggen publiceras också på webbhotellet (`06-§6`): produktionen i roten och
+  QA under `/qa/`, byggda med bas-sökvägen `/` respektive `/qa/`. Det sker i samma
+  deploy som Pages-utgåvan, och bara när repovariabeln `WEBHOTEL_HOST` är satt; utan den
+  deployas enbart GitHub Pages. <!-- 02-§9.13 -->
+- Överföringen till webbhotellet sker med `rsync` över SSH och en deploy-nyckel, aldrig
+  med lösenord eller okrypterad FTP. Serverns värdnyckel är fastlåst i förväg, och
+  nyckeln är på servern begränsad till sajtens egen katalog. Filer som inte längre finns
+  i bygget tas bort, utom katalogen `.well-known/`. <!-- 02-§9.14 -->
+- Bygget skriver en `.htaccess` i varje miljös rot. Den skickar `http` vidare till
+  `https`, visar miljöns egen `404.html`, listar aldrig en katalog, låter en bildfil med
+  innehållshash i namnet cachas i ett år, och kräver att `sw.js` och
+  `manifest.webmanifest` hämtas på nytt varje gång. Allt annat revalideras vid varje
+  hämtning (`06-§4.2`). <!-- 02-§9.15 -->
+- En misslyckad överföring till webbhotellet hindrar inte deployen till GitHub
+  Pages. <!-- 02-§9.16 -->

@@ -164,6 +164,10 @@ Kraven är sajtens beställning. Allt annat i matrisen finns för att uppfylla d
 | `02-§9.10` | Dokumentkontroll i CI | `byggd` | `scripts/lib/check-docs.ts` via `npm run lint:docs`, som ingår i lint-kedjan i *Project checks*; testad i `tests/docs/check-docs.test.ts` |
 | `02-§9.11` | Deploy efter grön kvalitet, `npm ci` | `manuell` | Öppna en körning av *Deploy till QA* i Actions-fliken och bekräfta att den startades av *Quality* med grönt resultat på samma commit, och att steget *Install dependencies* kör `npm ci --ignore-scripts` |
 | `02-§9.12` | Produktion och QA i samma utgåva | `manuell` | Efter en körning av *Deploy till QA*: öppna `https://stattared4h.github.io/stattared4h/` och `.../stattared4h/qa/` och bekräfta att båda svarar, och att körningens sammanfattning anger vilken tagg produktionens kod kom från |
+| `02-§9.13` | Samma byggen på webbhotellet, när `WEBHOTEL_HOST` är satt | `manuell` | `tests/build/deploy-workflow.test.ts` bevakar matrisen och bas-sökvägen. Efter första körningen med variablerna satta: öppna `https://stattared4h.nu/` och `https://stattared4h.nu/qa/` och bekräfta att båda har stil och visar samma version som Pages |
+| `02-§9.14` | `rsync` över SSH, låst värdnyckel, nyckel låst till katalogen | `manuell` | `tests/build/deploy-workflow.test.ts` bevakar flaggorna. På servern: kör `ssh -i <nyckel> <användare>@<värd> ls ..` och bekräfta att `rrsync` vägrar, och att `.well-known/` finns kvar efter en deploy |
+| `02-§9.15` | `.htaccess` med https, 404, katalogspärr och cache-regler | `byggd` | `source/pages/htaccess.njk`; `tests/build/site.test.ts` bygger QA och produktion och läser reglerna, och prövar bildmönstret mot varje byggd fil |
+| `02-§9.16` | Fallerad överföring hindrar inte Pages | `byggd` | `fail-fast: false` och `if: ${{ !cancelled() }}` i `deploy.yml`; `tests/build/deploy-workflow.test.ts` |
 | `02-§10.1`–`10.8` | Sidhuvud, hopp-länk, ikonrad, meny, desktopvariant, aktuell sida | `manuell` | `source/layouts/header.njk`, `source/ts/ui/menu.ts`, `layout.css`, `components.css`. Öppna startsidan i 360 px: raden visar Meny och feedback, menyn öppnas med knappen och stängs med Escape, tryck utanför och länkval, och sidhuvudet ligger kvar vid rullning. Gå vidare till `/om/` och jämför: Meny ligger kvar på samma ställe och Tillbaka har kommit till höger om den (`02-§10.3`). I 1280 px: logga, namn och länkarna Hem, Kartan, Djuren och Om sajten syns utan fälla, Hem är understruken, och installknappen och feedbackknappen ligger längst till höger på samma rad — kontrollera det på startsidan med installknappen framme, för det är där raden har brustit förut. Tab från adressfältet landar på "Hoppa till innehållet" |
 | `02-§10.38` | Överlägget tar emot trycket utanför menyn | `manuell` | `[data-menu-overlay]` i `source/layouts/header.njk`, visat av `source/ts/ui/menu.ts` och format av `.site-menu-overlay` i `components.css`; att elementet finns på varje sida bevakas av `tests/build/site.test.ts`. Öppna `/plats/brackebur/` i 360 px, öppna menyn och tryck på artrutan under kortet: menyn stängs och sidan står kvar på platssidan |
 | `02-§10.40`–`10.42` | Tillbaka i sidhuvudet | `byggd` | Valet mellan historiken och startsidan är `returnsToSitePage` i `source/ts/ui/back.ts`, testad i `tests/ui/back.test.ts`; `tests/build/site.test.ts` kräver knappen på varje sida utom startsidan, med `aria-label` och en href till startsidan. Öppna `/djur/get-klara/` i 360 px efter att ha kommit från `/plats/brackebur/`: Tillbaka går till hagen; öppna samma adress direkt i en ny flik: Tillbaka går till startsidans nav |
@@ -329,6 +333,7 @@ Kraven är sajtens beställning. Allt annat i matrisen finns för att uppfylla d
 | `06-§3.4` | CI sätter bas-sökvägen via `configure-pages` | `manuell` | Öppna `https://stattared4h.github.io/stattared4h/` och `.../qa/` och bekräfta att båda sidorna har stil |
 | `06-§3.5` | Bygget vägrar handskriven absolut sökväg | `byggd` | `eleventy.config.js` läser mallarna före rendering och fäller; `tests/build/site.test.ts` bygger en mall med `href="/karta/"` och väntar felet |
 | `06-§4`–`06-§5` | Flytt till webbhotell, hemligheter | `dokumenterad` | Vägledning |
+| `06-§6.1`–`6.6` | Webbhotellet: övergång, engångsinställning, variabler och API:ts plats | `dokumenterad` | Vägledning |
 
 ### Arkitektur (`03-§`)
 
@@ -354,6 +359,7 @@ Kraven är sajtens beställning. Allt annat i matrisen finns för att uppfylla d
 | `03-§8.6` | Bevakande tester | `byggd` | Bas-sökvägen i `tests/build/site.test.ts` (`02-§9.8`); `location`-fältet i `tests/domain/no-location.test.ts` (`02-§6.11`) |
 | `03-§8.7` | Node 22.18; Eleventy importerar TypeScript direkt | `påbörjad` | `eleventy.config.js` importerar `source/ts/domain/version.ts`; `erasableSyntaxOnly` bevakas av typkontrollen, inte av ett test |
 | `03-§8.8`–`8.9` | Två deploy-flöden med ett återanvändbart; dubbelbygge | `manuell` | Kontrollpunkterna för `02-§9.11`–`9.12` och `02-§10.35` |
+| `03-§8.10` | Två byggben, `pages` och `webhotel` | `byggd` | `.github/workflows/deploy.yml`; `tests/build/deploy-workflow.test.ts` |
 | `03-§9` | Kartan | `byggd` | `source/ts/build/map.ts` med `mapFrame`, `projectPoint`, `renderMap` och bakgrunden; `tests/build/map.test.ts` |
 | `03-§9.7` | Rutan: en tom dialog från bygget, fylld ur markörens data | `påbörjad` | `MAP_POPUP` i `source/ts/build/map.ts` och `source/ts/ui/map-popup.ts`. Markupen är testad i `tests/build/map.test.ts`, inklusive att den byggda sidan inte innehåller något tomt `h2`; modulen har inget test |
 | `03-§9.6` | Zoomen: domänmodul och tunn UI-modul | `byggd` | `source/ts/domain/map-view.ts` utan webbläsar-API:er; `tests/domain/map-view.test.ts` prövar ankarpunkten, gränserna, vägen tillbaka till utgångsläget och att ingen kant dras in i ramen. `source/ts/ui/map-zoom.ts` håller sig till händelser och en `transform` |
@@ -397,10 +403,10 @@ Två sorters dokument har medvetet inga `§`-ID och står därför utanför matr
 | Status | Antal rader |
 | --- | --- |
 | `saknas` | 8 |
-| `dokumenterad` | 20 |
+| `dokumenterad` | 21 |
 | `påbörjad` | 17 |
-| `byggd` | 190 |
-| `manuell` | 69 |
+| `byggd` | 193 |
+| `manuell` | 71 |
 
 Summeringen räknar rader i tabellerna under *Läget nu* och uppdateras i fas 5 av processen i
 `CLAUDE.md`. Dokumentkontrollen i `02-§9.10` fäller när den inte stämmer. <!-- 99-§1.2 -->

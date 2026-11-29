@@ -256,6 +256,13 @@ bas-sökvägens hjälpfunktion, och att inget djur har fått ett `location`-fäl
   en egen katalog, och `source/data/` och `source/content/` kopieras dit från `main`
   innan bygget; finns ingen tagg byggs produktionen från `main`. I produktionsdeployen
   byggs båda från `main`. <!-- 03-§8.9 -->
+- `deploy.yml` bygger i två parallella ben, `pages` och `webhotel`. Benet `pages` tar
+  bas-sökvägen från `configure-pages` och laddar upp Pages-artefakten; benet
+  `webhotel` bygger med `/` och skickar `public/` med `rsync --delete --delay-updates`
+  över SSH. Benet `webhotel` finns bara när variabeln `WEBHOTEL_HOST` är satt, och
+  deploy-jobbet för Pages kör även när det benet fallerat (`02-§9.16`). Den privata
+  nyckeln skickas från anropande flöde som hemligheten `WEBHOTEL_SSH_KEY` och skrivs
+  till en fil med rättigheten 600 i jobbets tillfälliga katalog. <!-- 03-§8.10 -->
 
 ---
 

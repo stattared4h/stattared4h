@@ -11,6 +11,7 @@ Var sajten körs, vilket dataset varje miljö läser, och vad som skiljer dem å
 | Lokalt | `http://localhost:8080` | valfritt via `DATA_DIR`, `source/data/` som standard | `/` | `npm start` | `1.0.4 – lokal 2026-09-06 18:40` |
 | QA | GitHub Pages, under `/qa/` | `source/data-qa/` | `/stattared4h/qa/` | automatiskt när *Quality* är grön efter merge till `main` | `1.0.4 – QA PR212`; `1.0.4` direkt efter en produktionsdeploy |
 | Produktion | GitHub Pages, i roten | `source/data/` | `/stattared4h/` | för hand, med godkännande; innehåll direkt | `1.0.4` |
+| QA och produktion på webbhotellet | `stattared4h.nu/qa/` och `stattared4h.nu` | som ovan | `/qa/` och `/` | i samma deploy som Pages, när `WEBHOTEL_HOST` är satt (`06-§6`) | som ovan |
 
 QA och produktion byggs ur **samma kod** och skiljer sig bara på vilket dataset de läser
 och var de hamnar. Det är hela poängen: en avvikelse mellan miljöerna kan bara bero på
@@ -122,3 +123,55 @@ har. <!-- 06-§5.1 -->
 Fas 2 inför ett skriv-API med en GitHub-token
 ([ADR 0013](adr/0013-faser-admin-nu-skriv-api-sedan.md)). Den bor hos API:et, aldrig i
 bygget — bygget är publikt läsbart för besökaren. <!-- 06-§5.2 -->
+
+---
+
+## 6. Webbhotellet
+
+Sajten flyttar från GitHub Pages till ett svenskt webbhotell hos Inleed, på adressen
+`stattared4h.nu`. Webbhotellet sponsras av Digital Async Transparency. Skälen står i
+[ADR 0027](adr/0027-driften-pa-webbhotellet.md). <!-- 06-§6.1 -->
+
+Under övergången deployas båda: varje deploy bygger Pages-utgåvan som förut och skickar
+dessutom samma två byggen till webbhotellet, med bas-sökvägen `/` och `/qa/`
+(`02-§9.13`). Pages stängs av i en egen ändring när webbhotellet visat sig
+bära. <!-- 06-§6.2 -->
+
+### Vad som ställs in en gång
+
+På webbhotellet, i DirectAdmin: <!-- 06-§6.3 -->
+
+1. Lägg till domänen. Sajten hamnar i `domains/stattared4h.nu/public_html/`.
+2. Slå på Let's Encrypt för domänen.
+3. Slå på SSH för kontot.
+4. Skapa ett nyckelpar för deployen, utan lösenfras, och lägg den publika nyckeln i
+   `~/.ssh/authorized_keys` med en begränsning till sajtens katalog:
+
+   ```text
+   command="$HOME/bin/rrsync domains/stattared4h.nu/public_html",restrict ssh-ed25519 AAAA… deploy
+   ```
+
+   `rrsync` följer med `rsync` och kopieras till `~/bin/` om servern inte har den i
+   sökvägen. Utan begränsningen kommer nyckeln åt hela kontot, även andra sajter på
+   samma webbhotell.
+
+I repots inställningar på GitHub, under *Secrets and variables → Actions*: <!-- 06-§6.4 -->
+
+| Namn | Sort | Innehåll |
+| --- | --- | --- |
+| `WEBHOTEL_HOST` | variabel | Serverns värdnamn. Är den tom deployas bara Pages. |
+| `WEBHOTEL_USER` | variabel | Användarnamnet för SSH. |
+| `WEBHOTEL_PORT` | variabel | SSH-porten, om den inte är 22. |
+| `WEBHOTEL_KNOWN_HOSTS` | variabel | Serverns värdnyckel, raden som `ssh-keyscan` skriver (med `-p` om porten inte är 22). |
+| `WEBHOTEL_SSH_KEY` | hemlighet | Deploy-nyckelns privata del. |
+
+Värdnamn och användarnamn står i variabler och inte i repot, eftersom repot är publikt
+(`07-SAKERHET.md`). Värdnyckeln är inte hemlig, men den kontrolleras mot det
+`ssh-keyscan` visar från en egen dator innan den läggs in: det är den som hindrar att
+deployen skickar sajten till någon annan. <!-- 06-§6.5 -->
+
+### Uppladdnings-API:t
+
+Skriv-API:t i fas 2 (#8, #39) körs som en Node-app på samma webbhotell, under en egen
+underdomän, så att dess regler aldrig hamnar i sajtens `.htaccess` och skrivs över av
+deployen. <!-- 06-§6.6 -->
