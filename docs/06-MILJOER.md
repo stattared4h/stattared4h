@@ -162,7 +162,7 @@ I repots inställningar på GitHub, under *Secrets and variables → Actions*: <
 | `WEBHOTEL_HOST` | variabel | Serverns värdnamn. Är den tom deployas bara Pages. |
 | `WEBHOTEL_USER` | variabel | Användarnamnet för SSH. |
 | `WEBHOTEL_PORT` | variabel | SSH-porten, om den inte är 22. |
-| `WEBHOTEL_KNOWN_HOSTS` | variabel | Serverns värdnyckel, raden som `ssh-keyscan` skriver. |
+| `WEBHOTEL_KNOWN_HOSTS` | variabel | Serverns värdnyckel, raden som `ssh-keyscan` skriver (med `-p` om porten inte är 22). |
 | `WEBHOTEL_SSH_KEY` | hemlighet | Deploy-nyckelns privata del. |
 
 Värdnamn och användarnamn står i variabler och inte i repot, eftersom repot är publikt
