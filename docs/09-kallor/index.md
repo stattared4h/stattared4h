@@ -283,6 +283,9 @@ Det vi härleder ur dem:
 - `source/data/animals/`: de 52 namngivna djuren under rubrikerna "Våra …" på
   faktasidorna, med namn, ras och födelseår som sidan anger dem. Sidan anger inte kön,
   så alla har `sex: unknown` tills gården fyller i det.
+- `source/images/` och `source/data/images/`: de 31 djurfoton sidorna visar, i den
+  ursprungliga storleken från sidans uppladdningar och med `npm run image`. Upphov är
+  Stättareds 4H-gård, enligt gården. Djur med platshållare på sidan har inget foto.
 - `source/content/arter/<art>.md`: rasbeskrivningarna, sammanfattade med egna ord. Vikt
   och mankhöjd är sidans siffror.
 
