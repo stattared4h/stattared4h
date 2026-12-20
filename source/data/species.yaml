@@ -1,0 +1,19 @@
+species:
+  - id: far
+    name: Får
+    plural: Får
+  - id: get
+    name: Get
+    plural: Getter
+  - id: ko
+    name: Ko
+    plural: Kor
+  - id: hast
+    name: Häst
+    plural: Hästar
+  - id: gris
+    name: Gris
+    plural: Grisar
+  - id: kanin
+    name: Kanin
+    plural: Kaniner
