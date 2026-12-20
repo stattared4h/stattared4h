@@ -1,0 +1,37 @@
+breeds:
+  - id: varmlandsfar
+    name: Värmlandsfår
+    species: far
+    heritage: true
+  - id: goingeget
+    name: Göingeget
+    species: get
+    heritage: true
+  - id: jamtget
+    name: Jämtget
+    species: get
+    heritage: true
+  - id: bohuskulla
+    name: Bohuskulla
+    species: ko
+    heritage: true
+  - id: nordsvensk-hast
+    name: Nordsvensk brukshäst
+    species: hast
+    heritage: true
+  - id: gotlandsruss
+    name: Gotlandsruss
+    species: hast
+    heritage: true
+  - id: linderodssvin
+    name: Linderödssvin
+    species: gris
+    heritage: true
+  - id: gotlandskanin
+    name: Gotlandskanin
+    species: kanin
+    heritage: true
+  - id: mellerudskanin
+    name: Mellerudskanin
+    species: kanin
+    heritage: true

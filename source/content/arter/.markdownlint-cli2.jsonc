@@ -1,0 +1,7 @@
+{
+  "config": {
+    // The species page renders this Markdown under its own h1 (02-§5.22), so a file here
+    // starts with a paragraph or an h2, never with an h1 of its own.
+    "MD041": false
+  }
+}

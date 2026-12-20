@@ -131,7 +131,7 @@ async function main() {
     `Skrev ${shownPath(imagePath)} ` +
       `(${result.width}×${result.height} px, ${formatKilobytes(result.data.byteLength)}, kvalitet ${result.quality}) ` +
       `och ${shownPath(postPath)}.\n` +
-      `Referera bilden som "${id}" under photos hos ett djur eller en plats, eller som photo hos en art.`,
+      `Skriv vad bilden visar i bildposten: djurens, platsernas eller artens id under animals, locations eller species.`,
   );
 }
 

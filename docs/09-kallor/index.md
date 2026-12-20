@@ -251,3 +251,43 @@ Pappersskyltens A–D är fyra mindre hagar bakom stallet och hönshuset, enligt
 2026-09-08. Den här texten sa tidigare att A–D var *husen*, vilket var en felläsning av
 skylten. Hagarnas lägen är utpekade av gården på ritningen på samma sätt som de elva
 ovan, och är riktmärken snarare än mätningar.
+
+### Gårdens sida Våra djur med faktasidor
+
+| | |
+| --- | --- |
+| Utgivare | Stättareds 4H-gård, på `4h.se` |
+| Adress | `https://www.4h.se/stattared/varadjur/` |
+| Undersidor | De sex faktasidorna den länkar till: `far-2/`, `get/`, `ko/`, `hast/`, `gris-2/` och `kanin-2/` under `https://www.4h.se/stattared/` |
+| Hämtad | 2026-12-20 |
+| I repot | Sidornas text i `docs/09-kallor/4h-varadjur/<sida>.txt` (44 KB) |
+
+Sidorna är levande, som OSM-uttaget ovan, så den text arbetet vilar på ligger i repot. Varje
+`.txt` är sidans huvudinnehåll med taggarna borttagna och bildadresserna kvar som
+`[IMG …]`. SHA-256 för sidornas HTML vid hämtningen:
+
+```text
+0bc6c897a179e73c40debd249fbe4c2c24502b719ce2eb2e296c7092e9e0db26  varadjur
+8b50227be6c12fa83d4e83a63c80aafffe8ddcf2c3a78c0f8d62da0a17590a59  far-2
+9622532143dd52e5152f1a7dec00221f407f79803bd9d8da8b41d60997d05669  get
+2dac84657609d00cfe50755f8ca92e7ef7cb2632cc7deb9814fedb259e7d9d08  ko
+cdebfb68f50abb3e5d29f9480d572bbbbe2091d8f9692496b84447086bf339b2  hast
+7cb1eba259ba0b32415ccd81cc5bc2bcbbfbe210cd85f327b869ba3d0997dae1  gris-2
+154335aab9fd22dee4d1407771b038aa9efcb77a598072c5a14d5afb80e85613  kanin-2
+```
+
+Det vi härleder ur dem:
+
+- `source/data/species.yaml` och `breeds.yaml`: de sex arterna och nio raserna sidan
+  Våra djur visar.
+- `source/data/animals/`: de 52 namngivna djuren under rubrikerna "Våra …" på
+  faktasidorna, med namn, ras och födelseår som sidan anger dem. Sidan anger inte kön,
+  så alla har `sex: unknown` tills gården fyller i det.
+- `source/images/` och `source/data/images/`: de 31 djurfoton sidorna visar, i den
+  ursprungliga storleken från sidans uppladdningar och med `npm run image`. Upphov är
+  Stättareds 4H-gård, enligt gården. Djur med platshållare på sidan har inget foto.
+- `source/content/arter/<art>.md`: rasbeskrivningarna, sammanfattade med egna ord. Vikt
+  och mankhöjd är sidans siffror.
+
+Faktasidan för får har också en avdelning om gutefår, men utan djur och utan att rasen
+nämns på sidan Våra djur. Gutefåret är därför inte infört.
